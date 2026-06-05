@@ -1,0 +1,12 @@
+{
+  "nama": "socketio",
+  "versi": "0.1.0",
+  "deskripsi": "Socket.IO (Engine.IO v4) untuk Tenun: event emit/on + broadcast di atas WebSocket.",
+  "lisensi": "MIT",
+  "penulis": "TenunLang",
+  "berkas": "src/socketio.tenun",
+  "kataKunci": ["socketio", "socket.io", "realtime", "websocket", "event", "broadcast"],
+  "butuh": {
+    "websocket": "^0.1.0"
+  }
+}

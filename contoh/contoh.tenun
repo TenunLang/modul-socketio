@@ -1,0 +1,25 @@
+impor "socketio";
+
+// Chat broadcast: tiap pesan "chat" disiarkan ke semua klien.
+fungsi chat(soket: bulat, data: teks): kosong {
+    io_siar("chat", data);
+}
+
+// Saat klien terhubung, sapa dia saja.
+fungsi sambut(soket: bulat, data: teks): kosong {
+    io_emit_teks(soket, "sistem", "selamat datang");
+}
+
+io_pada("koneksi", sambut);
+io_pada("chat", chat);
+
+fungsi koneksi(soket: bulat): kosong {
+    io_tangani(soket);
+}
+layaniSoket(3000);
+
+// Klien (socket.io-client v4):
+//   const s = io("http://localhost:3000", { transports: ["websocket"] });
+//   s.on("sistem", (m) => console.log(m));
+//   s.on("chat", (m) => console.log("chat:", m));
+//   s.emit("chat", "halo semua");

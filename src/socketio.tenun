@@ -1,0 +1,114 @@
+// Modul Socket.IO untuk Tenun — event-based realtime di atas WebSocket.
+// Kompatibel Engine.IO v4 (EIO=4) transport websocket: handshake OPEN/CONNECT,
+// ping/pong, pesan event `42["nama",data]`. emit/on + broadcast (siarkan).
+//
+// Pakai:
+//   impor "socketio";
+//   fungsi chat(soket: bulat, data: teks): kosong { io_siar("chat", data); }
+//   io_pada("chat", chat);
+//   fungsi koneksi(soket: bulat): kosong { io_tangani(soket); }
+//   layaniSoket(3000);
+
+impor "websocket";
+
+biar io_event: []teks = [];
+biar io_handler: []fungsi = [];
+
+// Daftar handler event. handler: fungsi(soket: bulat, data: teks): kosong.
+// Event khusus "koneksi" dipanggil saat klien terhubung (CONNECT).
+fungsi io_pada(event: teks, handler: fungsi): kosong {
+    io_event = dorong(io_event, event);
+    io_handler = dorong(io_handler, handler);
+}
+
+fungsi io_json_escape(s: teks): teks {
+    biar r: teks = ganti(s, "\\", "\\\\");
+    r = ganti(r, "\"", "\\\"");
+    r = ganti(r, "\n", "\\n");
+    r = ganti(r, "\r", "\\r");
+    kembali r;
+}
+
+// Emit ke satu klien. `data` adalah nilai JSON mentah (mis. "\"hi\"" atau "{\"x\":1}").
+fungsi io_emit(soket: bulat, event: teks, data: teks): kosong {
+    ws_kirim(soket, "42[\"" + event + "\"," + data + "]");
+}
+
+// Emit string teks (otomatis dikutip JSON).
+fungsi io_emit_teks(soket: bulat, event: teks, pesan: teks): kosong {
+    io_emit(soket, event, "\"" + io_json_escape(pesan) + "\"");
+}
+
+// Broadcast ke semua klien.
+fungsi io_siar(event: teks, data: teks): kosong {
+    ws_siar("42[\"" + event + "\"," + data + "]");
+}
+
+fungsi io_siar_teks(event: teks, pesan: teks): kosong {
+    io_siar(event, "\"" + io_json_escape(pesan) + "\"");
+}
+
+// Ambil nama event dari pesan `42["nama",...]`.
+fungsi io_event_nama(msg: teks): teks {
+    biar p: bulat = cari(msg, "[\"");
+    kalau p < 0 {
+        kembali "";
+    }
+    biar sisa: teks = potong(msg, p + 2, panjangTeks(msg) - (p + 2));
+    biar q: bulat = cari(sisa, "\"");
+    kalau q < 0 {
+        kembali "";
+    }
+    kembali potong(sisa, 0, q);
+}
+
+// Ambil argumen data (setelah koma pertama, buang ']' penutup).
+fungsi io_event_data(msg: teks): teks {
+    biar p: bulat = cari(msg, ",");
+    kalau p < 0 {
+        kembali "";
+    }
+    biar sisa: teks = potong(msg, p + 1, panjangTeks(msg) - (p + 1));
+    kalau panjangTeks(sisa) < 1 {
+        kembali "";
+    }
+    kembali potong(sisa, 0, panjangTeks(sisa) - 1);
+}
+
+fungsi io_dispatch(soket: bulat, event: teks, data: teks): kosong {
+    untuk i dari 0 sampai panjang(io_event) {
+        kalau io_event[i] == event {
+            io_handler[i](soket, data);
+        }
+    }
+}
+
+// Tangani satu koneksi Socket.IO penuh (handshake + loop event).
+fungsi io_tangani(soket: bulat): kosong {
+    kalau ws_terima_handshake(soket) == salah {
+        kembali;
+    }
+    biar sid: teks = acak(8);
+    // Engine.IO OPEN
+    ws_kirim(soket, "0{\"sid\":\"" + sid + "\",\"upgrades\":[],\"pingInterval\":25000,\"pingTimeout\":20000}");
+
+    selama benar {
+        biar msg: teks = ws_baca(soket);
+        kalau panjangTeks(msg) == 0 {
+            io_dispatch(soket, "putus", "");
+            kembali;
+        }
+        kalau msg == "2" {
+            ws_kirim(soket, "3");                 // ping -> pong
+        } lain {
+            kalau mulaiDengan(msg, "40") {
+                ws_kirim(soket, "40{\"sid\":\"" + sid + "\"}");   // CONNECT ack
+                io_dispatch(soket, "koneksi", "");
+            } lain {
+                kalau mulaiDengan(msg, "42") {
+                    io_dispatch(soket, io_event_nama(msg), io_event_data(msg));
+                }
+            }
+        }
+    }
+}
