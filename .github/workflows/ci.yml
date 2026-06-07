@@ -17,4 +17,5 @@ jobs:
           mkdir -p tenun_modul
           git clone --depth 1 https://github.com/TenunLang/modul-websocket tenun_modul/websocket
       - name: Uji unit
-        run: "$HOME/.tenun/bin/tenun" check .
+        run: |
+          "$HOME/.tenun/bin/tenun" check .
