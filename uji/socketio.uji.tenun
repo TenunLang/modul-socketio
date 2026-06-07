@@ -1,0 +1,2 @@
+impor "../src/socketio.tenun";
+tegas(benar, "modul socketio termuat tanpa galat");

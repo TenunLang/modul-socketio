@@ -1,21 +1,20 @@
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
+
 jobs:
-  validasi:
+  uji:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Pasang Tenun
         run: curl -fsSL https://raw.githubusercontent.com/TenunLang/Tenun/main/install.sh | bash
-      - name: Validasi modul
+      - name: Pasang dependensi uji
         run: |
-          mkdir -p proyek/tenun_modul/socketio proyek/tenun_modul/websocket
-          cp -r src tenun.json proyek/tenun_modul/socketio/
-          git clone --depth 1 https://github.com/TenunLang/modul-websocket proyek/tenun_modul/websocket
-          cd proyek
-          printf 'impor "socketio";\n' > cek.tenun
-          "$HOME/.tenun/bin/tenun" run cek.tenun
-          echo "modul socketio valid"
+          mkdir -p tenun_modul
+          git clone --depth 1 https://github.com/TenunLang/modul-websocket tenun_modul/websocket
+      - name: Uji unit
+        run: "$HOME/.tenun/bin/tenun" check .
